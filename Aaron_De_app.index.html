@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arduino Bluetooth Serial Monitor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f4f4f9;
+    }
+    #dataBox {
+      width: 80%;
+      margin: 20px auto;
+      padding: 15px;
+      background: #fff;
+      border: 2px solid #333;
+      border-radius: 10px;
+      height: 300px;
+      overflow-y: scroll;
+      text-align: left;
+      font-family: monospace;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: none;
+      background: #007bff;
+      color: #fff;
+      cursor: pointer;
+      margin: 10px;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <h1>Arduino Bluetooth Serial Monitor</h1>
+  <button id="connectBtn">🔗 Connect Bluetooth</button>
+  <div id="dataBox">[Logs will appear here...]</div>
+
+  <script>
+    let device, server, service, characteristic;
+    const dataBox = document.getElementById("dataBox");
+
+    async function connectBluetooth() {
+      try {
+        device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [0xFFE0] // HM-10 default service UUID
+        });
+        server = await device.gatt.connect();
+        service = await server.getPrimaryService(0xFFE0);
+        characteristic = await service.getCharacteristic(0xFFE1);
+
+        characteristic.startNotifications();
+        characteristic.addEventListener("characteristicvaluechanged", handleData);
+
+        log("✅ Connected to: " + device.name);
+      } catch (error) {
+        log("❌ Error: " + error);
+      }
+    }
+
+    function handleData(event) {
+      const value = new TextDecoder().decode(event.target.value);
+      log(value);
+    }
+
+    function log(msg) {
+      dataBox.innerHTML += msg + "<br>";
+      dataBox.scrollTop = dataBox.scrollHeight;
+    }
+
+    document.getElementById("connectBtn").addEventListener("click", connectBluetooth);
+  </script>
+</body>
+</html>
